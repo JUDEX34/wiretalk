@@ -17,7 +17,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-BUFFER_SIZE = 65536
 
 
 def send_json(sock: socket.socket, payload: dict[str, Any]) -> None:
@@ -55,6 +54,7 @@ class ChatServer:
 
         while True:
             conn, addr = server_sock.accept()
+            conn.settimeout(300)  # e.g. 5 minutes of inactivity
             threading.Thread(target=self.handle_connection, args=(conn, addr), daemon=True).start()
 
     def handle_connection(self, conn: socket.socket, addr: tuple[str, int]) -> None:
@@ -404,7 +404,8 @@ def main() -> None:
     client_cmd.add_argument("--server-ip", required=True)
     client_cmd.add_argument("--port", type=int, default=5050)
     client_cmd.add_argument("--username", required=True)
-    client_cmd.add_argument("--downloads", default="./downloads")
+    # By default, save received media to the user's OS Downloads folder.
+    client_cmd.add_argument("--downloads", default=str(Path.home() / "Downloads"))
 
     discover_cmd = subparsers.add_parser("discover", help="scan subnet for reachable service instances")
     discover_cmd.add_argument("--subnet", required=True, help="e.g. 192.168.1.0/24")
